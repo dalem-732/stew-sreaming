@@ -1,0 +1,94 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+}
+
+.section {
+  background: var(--color-bg-card);
+  border-radius: var(--radius);
+  padding: 24px;
+  border: 1px solid var(--color-border);
+}
+
+.title {
+  margin: 0 0 20px;
+  font-size: 1.5rem;
+}
+
+.profile {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.field {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.label {
+  color: var(--color-text-muted);
+  margin-right: 8px;
+}
+
+.logoutButton {
+  padding: 10px 20px;
+  background: transparent;
+  color: var(--color-error);
+  border: 1px solid var(--color-error);
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+}
+
+.logoutButton:hover {
+  background: rgba(239, 68, 68, 0.1);
+}
+
+.sectionTitle {
+  margin: 0 0 16px;
+  font-size: 1.2rem;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 20px;
+}
+
+.tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.tab {
+  border: none;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--color-text-muted);
+  padding: 10px 16px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.tabActive {
+  background: var(--color-bg-input);
+  color: var(--color-text);
+}
+
+.sectionContent {
+  min-height: 120px;
+}
+
+.emptyBlock {
+  height: 1px;
+  visibility: hidden;
+}
+
+.loading,
+.empty {
+  color: var(--color-text-muted);
+  margin: 0;
+}

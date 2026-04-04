@@ -1,0 +1,39 @@
+.footer {
+  position: fixed;
+  right: 41px;
+  bottom: 33px;
+  display: flex;
+  gap: 8px;
+  z-index: 5;
+}
+
+.iconLink {
+  width: 22px;
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0;
+  text-decoration: none;
+  background: transparent;
+}
+
+.iconLink:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.25);
+  outline-offset: 2px;
+}
+
+.iconImg {
+  width: 22px;
+  height: 22px;
+  display: block;
+}
+
+@media (max-width: 700px) {
+  .footer {
+    right: 20px;
+    bottom: 22px;
+    gap: 7px;
+  }
+}
+

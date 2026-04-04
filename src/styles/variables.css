@@ -1,0 +1,18 @@
+:root {
+  --color-bg: #1a1a1a;
+  --color-bg-card: #2f2b43;
+  --color-bg-input: #3b394d;
+  --color-bg-hero: #2c2c4a;
+  --color-primary: #4a90e2;
+  --color-primary-hover: #5b9ef5;
+  --color-text: #ffffff;
+  --color-text-muted: #b3b3b3;
+  --color-border: #3b394d;
+  --color-error: #ef4444;
+  --color-rating: #66bb6a;
+  --color-rating-bg: rgba(102, 187, 106, 0.2);
+  --radius: 8px;
+  --radius-sm: 6px;
+  --shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
+  --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
