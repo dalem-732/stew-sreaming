@@ -1,108 +1,112 @@
-# STEW — стриминговый сервис
+# STEW - стриминговый сервис
 
 Пользователи могут искать фильмы, просматривать жанры, смотреть трейлеры и добавлять фильмы в избранное.
 
 ## Стек
 
-- **React 18** + **TypeScript**
-- **Redux Toolkit** — глобальное состояние (аутентификация, сессия)
-- **React Router v6** — клиентская маршрутизация
-- **Axios** — HTTP-клиент с поддержкой `withCredentials` для сессионных cookie
+- **React 18** + **TypeScript** (strict)
+- **Redux Toolkit** - глобальное состояние (аутентификация, сессия)
+- **React Router v7** - клиентская маршрутизация
+- **Axios** - HTTP-клиент с таймаутом 15 с и `withCredentials` для сессионных cookie
 - **CSS Modules** + кастомные CSS-переменные (без UI-библиотек)
-- **Vite** — сборка и dev-сервер
+- **Vite 8** - сборка и dev-сервер
+- **Vitest** + **Testing Library** - тесты, **ESLint** - линтер
 
 ## Функциональность
 
 ### Главная страница
 - Случайный фильм с постером, описанием и кнопкой обновления
+- Кнопка "Трейлер" показывается только если у фильма есть корректный YouTube ID
 - Топ-10 фильмов по IMDb-рейтингу
 
 ### Жанры
 - Список всех жанров в виде карточек
-- Страница жанра с фильтрацией фильмов и **инфинити-скроллом** (подгрузка по 10 штук)
+- Страница жанра с фильтрацией фильмов и подгрузкой по 10 штук кнопкой "Показать ещё"
 
 ### Фильм
 - Постер, полная информация (год, жанры, рейтинг, хронометраж, описание)
-- Просмотр трейлера в модальном окне (YouTube embed)
+- Просмотр трейлера в модальном окне (YouTube embed, ID проверяется перед подстановкой в URL)
 - Добавление / удаление из избранного
 
 ### Поиск
-- Поиск по названию с **debounce 300 мс** прямо из хедера
-- Выпадающий список результатов с постером, годом, жанром и рейтингом
+- Поле поиска в шапке на всех размерах экрана: на десктопе в одной строке с навигацией, на экранах до 700 px отдельной строкой на всю ширину
+- Поиск по названию с **debounce 300 мс**, устаревшие запросы отменяются
+- Выпадающий список из пяти результатов с постером, годом, жанром и рейтингом
 
 ### Аутентификация
 - Регистрация и вход через модальное окно
-- Сессия на основе cookie — авторизация сохраняется при перезагрузке страницы
+- Сессия на основе cookie - авторизация сохраняется при перезагрузке страницы
+- Ответ 401 от API сбрасывает состояние авторизации
+- Если проверка сессии при старте завершилась ошибкой или таймаутом, приложение открывается как для гостя
 - Валидация форм с подсветкой незаполненных полей
-- После входа в хедере отображается имя пользователя
+- После входа в шапке отображается имя пользователя
 
 ### Аккаунт
 - Личная информация пользователя
 - Список фильмов, добавленных в избранное
 
+### Безопасность и доступность
+- URL изображений допускаются только с протоколами http и https, в CSS подставляются в экранированном виде
+- Постеры загружаются лениво (`loading="lazy"`), при ошибке показывается заглушка
+- Модальные окна возвращают фокус на исходный элемент и не выпускают Tab за пределы окна
+
 ## Структура проекта
 
 ```
 src/
-├── api/            # Axios-клиент и функции запросов
-│   ├── client.ts
-│   ├── auth.ts
-│   ├── movies.ts
-│   └── favorites.ts
-├── components/     # Переиспользуемые компоненты
-│   ├── AuthModal/
-│   ├── GenreCard/
-│   ├── Layout/     # Header, Footer, Layout
-│   ├── Modal/
-│   ├── MovieCard/
-│   ├── SearchModal/
-│   └── TrailerModal/
-├── pages/          # Страницы приложения
-│   ├── HomePage/
-│   ├── GenresPage/
-│   ├── GenrePage/
-│   ├── MoviePage/
-│   └── AccountPage/
-├── store/          # Redux Toolkit
-│   ├── slices/authSlice.ts
-│   ├── hooks.ts
-│   └── index.ts
-├── types/          # TypeScript-интерфейсы
-├── utils/          # Утилиты (маппинг изображений жанров)
-├── styles/         # Глобальные стили и переменные
-└── App.tsx
+  api/         Axios-клиент и функции запросов
+  components/  Переиспользуемые компоненты
+    AuthModal/
+    GenreCard/
+    HeaderSearch/
+    Icons/
+    Layout/    Header, Footer, Layout
+    Modal/
+    MovieCard/
+    Poster/
+    TrailerModal/
+  hooks/       useFavorite - общая логика избранного
+  pages/       HomePage, GenresPage, GenrePage, MoviePage, AccountPage
+  store/       Redux Toolkit (slices/authSlice.ts, hooks.ts, index.ts)
+  test/        Настройка тестов и хелперы
+  types/       TypeScript-интерфейсы
+  utils/       Валидация YouTube ID, URL изображений, заглушки, маппинг жанров
+  styles/      Глобальные стили и переменные
+  App.tsx
 ```
 
 ## Запуск
 
+Название пакета - `stew-streaming` (репозиторий на GitHub называется `stew-sreaming`).
+
+Требуется Node.js ^20.19 или >=22.12 (рекомендуется 22, см. `.nvmrc`).
+
 ```bash
-# Установка зависимостей
 npm install
-
-# Dev-сервер
 npm run dev
-
-# Сборка
-npm run build
 ```
+
+## Скрипты
+
+- `npm run dev` - dev-сервер Vite
+- `npm run build` - проверка типов и production-сборка в `dist/`
+- `npm run preview` - локальный просмотр собранной версии
+- `npm run lint` - ESLint
+- `npm run typecheck` - проверка типов TypeScript
+- `npm test` - тесты Vitest (однократный запуск)
+- `npm run test:watch` - тесты в режиме наблюдения
+
+CI в GitHub Actions выполняет lint, typecheck, тесты, сборку и `npm audit --audit-level=high`. Зависимости обновляет Dependabot (npm и github-actions).
 
 ## API
 
-Проект использует публичный API Skillbox:  
+Проект использует публичный API Skillbox:
 `https://cinemaguide.skillbox.cc`
 
 Документация: https://cinemaguide.skillbox.cc/docs/
 
-Аутентификация работает через сессионные cookie — запросы отправляются с опцией `withCredentials: true`.
+Аутентификация работает через сессионные cookie - запросы отправляются с опцией `withCredentials: true`.
 
 ## Лицензия
 
-MIT License
-
-Copyright (c) 2026
-
-Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+MIT, см. файл [LICENSE](LICENSE).

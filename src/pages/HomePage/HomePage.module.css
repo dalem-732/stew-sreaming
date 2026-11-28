@@ -133,23 +133,6 @@
   background: rgba(74, 144, 226, 0.1);
 }
 
-.btnRandom {
-  padding: 12px 24px;
-  background: var(--color-bg-input);
-  color: var(--color-text-muted);
-  border: none;
-  border-radius: var(--radius);
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-
-.btnRandom:hover:not(:disabled) {
-  background: var(--color-border);
-  color: var(--color-text);
-}
-
 .iconButton {
   width: 38px;
   height: 38px;

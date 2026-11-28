@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { setUser, setLoading } from '@/store/slices/authSlice';
-import { login, register } from '@/api/auth';
-import type { AuthInfo, RegisterData } from '@/types/user';
+import { fetchProfile, login, register } from '@/api/auth';
+import type { RegisterData } from '@/types/user';
 import { Modal } from '@/components/Modal/Modal';
 import styles from './AuthModal.module.css';
 
@@ -67,8 +67,7 @@ export function AuthModal({ isOpen, onClose }: AuthModalProps) {
         setErrors({});
         return;
       } else {
-        await login({ email, password } as AuthInfo);
-        const { fetchProfile } = await import('@/api/auth');
+        await login({ email, password });
         const user = await fetchProfile();
         dispatch(setUser(user));
         onClose();

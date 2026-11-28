@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { fetchMovies } from '@/api/movies';
 import type { Movie } from '@/types/movie';
@@ -7,44 +7,33 @@ import styles from './GenrePage.module.css';
 
 const PAGE_SIZE = 10;
 
-export function GenrePage() {
-  const { genreName } = useParams<{ genreName: string }>();
+function GenreMovies({ genre }: { genre: string }) {
   const navigate = useNavigate();
   const [movies, setMovies] = useState<Movie[]>([]);
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
   const [loading, setLoading] = useState(true);
 
-  const genre = genreName ? decodeURIComponent(genreName) : '';
-
-  const loadPage = useCallback(
-    (pageNum: number, append: boolean): Promise<void> => {
-      if (!genre) return Promise.resolve();
-      setLoading(true);
-      return fetchMovies({
-        genre,
-        page: pageNum,
-        count: PAGE_SIZE,
-      })
-        .then((data) => {
-          setMovies((prev) => (append ? [...prev, ...data] : data));
-          setHasMore(data.length === PAGE_SIZE);
-        })
-        .catch(() => {
-          setHasMore(false);
-          if (!append) setMovies([]);
-        })
-        .finally(() => setLoading(false));
-    },
-    [genre]
-  );
-
   useEffect(() => {
-    setPage(1);
-    setMovies([]);
-    setHasMore(true);
-    if (genre) loadPage(1, false);
-  }, [genre, loadPage]);
+    let cancelled = false;
+    fetchMovies({ genre, page: 1, count: PAGE_SIZE })
+      .then((data) => {
+        if (cancelled) return;
+        setMovies(data);
+        setHasMore(data.length === PAGE_SIZE);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setMovies([]);
+        setHasMore(false);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [genre]);
 
   const handleBack = () => {
     navigate('/genres');
@@ -53,18 +42,16 @@ export function GenrePage() {
   const handleLoadMore = () => {
     if (!hasMore || loading) return;
     const nextPage = page + 1;
-    loadPage(nextPage, true).then(() => {
-      setPage(nextPage);
-    });
+    setLoading(true);
+    fetchMovies({ genre, page: nextPage, count: PAGE_SIZE })
+      .then((data) => {
+        setMovies((prev) => [...prev, ...data]);
+        setHasMore(data.length === PAGE_SIZE);
+        setPage(nextPage);
+      })
+      .catch(() => setHasMore(false))
+      .finally(() => setLoading(false));
   };
-
-  if (!genre) {
-    return (
-      <div className={styles.page}>
-        <p className={styles.error}>Жанр не указан</p>
-      </div>
-    );
-  }
 
   return (
     <div className={styles.page}>
@@ -101,3 +88,17 @@ export function GenrePage() {
   );
 }
 
+export function GenrePage() {
+  const { genreName } = useParams<{ genreName: string }>();
+  const genre = genreName ?? '';
+
+  if (!genre) {
+    return (
+      <div className={styles.page}>
+        <p className={styles.error}>Жанр не указан</p>
+      </div>
+    );
+  }
+
+  return <GenreMovies key={genre} genre={genre} />;
+}

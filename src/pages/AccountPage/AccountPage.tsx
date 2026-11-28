@@ -21,11 +21,20 @@ export function AccountPage() {
       navigate('/', { replace: true });
       return;
     }
-    setLoadingFav(true);
+    let cancelled = false;
     fetchFavorites()
-      .then(setFavoriteMovies)
-      .catch(() => setFavoriteMovies([]))
-      .finally(() => setLoadingFav(false));
+      .then((movies) => {
+        if (!cancelled) setFavoriteMovies(movies);
+      })
+      .catch(() => {
+        if (!cancelled) setFavoriteMovies([]);
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingFav(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [isAuthenticated, navigate]);
 
   const handleRemove = async (movieId: number) => {
