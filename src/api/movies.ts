@@ -24,8 +24,11 @@ export interface MoviesFilterParams {
   count?: number;
 }
 
-export function fetchMovies(params: MoviesFilterParams): Promise<Movie[]> {
+export function fetchMovies(
+  params: MoviesFilterParams,
+  signal?: AbortSignal
+): Promise<Movie[]> {
   return apiClient
-    .get<Movie[]>('/movie', { params })
+    .get<Movie[]>('/movie', { params, signal })
     .then((res) => res.data);
 }

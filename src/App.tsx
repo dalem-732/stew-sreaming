@@ -11,15 +11,18 @@ import { AccountPage } from '@/pages/AccountPage/AccountPage';
 
 function App() {
   const dispatch = useAppDispatch();
-  const isProfileChecked = useAppSelector((s) => s.auth.isProfileChecked);
+  const status = useAppSelector((s) => s.auth.status);
 
   useEffect(() => {
     dispatch(checkAuth());
   }, [dispatch]);
 
-  if (!isProfileChecked) {
+  if (status !== 'ready') {
     return (
-      <div style={{ padding: 48, textAlign: 'center', color: 'var(--color-text-muted)' }}>
+      <div
+        role="status"
+        style={{ padding: 48, textAlign: 'center', color: 'var(--color-text-muted)' }}
+      >
         Загрузка...
       </div>
     );

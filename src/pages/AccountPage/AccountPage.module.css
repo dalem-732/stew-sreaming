@@ -46,11 +46,6 @@
   background: rgba(239, 68, 68, 0.1);
 }
 
-.sectionTitle {
-  margin: 0 0 16px;
-  font-size: 1.2rem;
-}
-
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
@@ -87,8 +82,7 @@
   visibility: hidden;
 }
 
-.loading,
-.empty {
+.loading {
   color: var(--color-text-muted);
   margin: 0;
 }

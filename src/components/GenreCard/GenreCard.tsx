@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import type { GenreItem } from '@/types/genre';
+import { toCssUrl } from '@/utils/url';
 import styles from './GenreCard.module.css';
 
 interface GenreCardProps {
@@ -7,6 +8,8 @@ interface GenreCardProps {
 }
 
 export function GenreCard({ genre }: GenreCardProps) {
+  const backgroundImage = toCssUrl(genre.imageUrl);
+
   return (
     <Link
       to={`/genres/${encodeURIComponent(genre.name)}`}
@@ -14,7 +17,7 @@ export function GenreCard({ genre }: GenreCardProps) {
     >
       <div
         className={styles.image}
-        style={{ backgroundImage: `url(${genre.imageUrl})` }}
+        style={backgroundImage ? { backgroundImage } : undefined}
       />
       <span className={styles.name}>{genre.name}</span>
     </Link>

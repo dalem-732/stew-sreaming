@@ -1,6 +1,5 @@
 import { apiClient } from './client';
-import type { User } from '@/types/user';
-import type { AuthInfo, RegisterData } from '@/types/user';
+import type { AuthInfo, RegisterData, User } from '@/types/user';
 
 export function login(credentials: AuthInfo): Promise<{ result: boolean }> {
   const body = new URLSearchParams({

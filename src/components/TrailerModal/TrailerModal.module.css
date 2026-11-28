@@ -14,9 +14,3 @@
   border: none;
   border-radius: var(--radius-sm);
 }
-
-.noTrailer {
-  color: var(--color-text-muted);
-  margin: 0;
-  padding: 24px 0;
-}

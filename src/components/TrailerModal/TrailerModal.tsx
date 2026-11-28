@@ -1,4 +1,5 @@
 import { Modal } from '@/components/Modal/Modal';
+import { getYouTubeEmbedUrl } from '@/utils/youtube';
 import styles from './TrailerModal.module.css';
 
 interface TrailerModalProps {
@@ -9,24 +10,20 @@ interface TrailerModalProps {
 }
 
 export function TrailerModal({ isOpen, onClose, youtubeId, title }: TrailerModalProps) {
-  const embedUrl = youtubeId
-    ? `https://www.youtube.com/embed/${youtubeId}?autoplay=1`
-    : null;
+  const embedUrl = getYouTubeEmbedUrl(youtubeId);
+  if (!embedUrl) return null;
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={title || 'Трейлер'}>
       <div className={styles.wrapper}>
-        {embedUrl ? (
-          <iframe
-            src={embedUrl}
-            title="Трейлер"
-            className={styles.iframe}
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-            allowFullScreen
-          />
-        ) : (
-          <p className={styles.noTrailer}>Трейлер недоступен</p>
-        )}
+        <iframe
+          src={embedUrl}
+          title="Трейлер"
+          className={styles.iframe}
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+          referrerPolicy="strict-origin-when-cross-origin"
+          allowFullScreen
+        />
       </div>
     </Modal>
   );

@@ -1,13 +1,14 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { fetchRandomMovie, fetchTop10 } from '@/api/movies';
-import { addToFavorites, removeFromFavorites } from '@/api/favorites';
 import type { Movie } from '@/types/movie';
-import { useAppDispatch, useAppSelector } from '@/store/hooks';
+import { useFavorite } from '@/hooks/useFavorite';
+import { HeartButtonIcon, RefreshButtonIcon, StarIcon } from '@/components/Icons/Icons';
+import { isValidYouTubeId } from '@/utils/youtube';
+import { toCssUrl } from '@/utils/url';
 import { MovieCard } from '@/components/MovieCard/MovieCard';
 import { AuthModal } from '@/components/AuthModal/AuthModal';
 import { TrailerModal } from '@/components/TrailerModal/TrailerModal';
-import { setUser } from '@/store/slices/authSlice';
 import styles from './HomePage.module.css';
 
 export function HomePage() {
@@ -17,15 +18,8 @@ export function HomePage() {
   const [loadingTop, setLoadingTop] = useState(true);
   const [trailerOpen, setTrailerOpen] = useState(false);
   const [authOpen, setAuthOpen] = useState(false);
-  const [favoriteLoading, setFavoriteLoading] = useState(false);
   const navigate = useNavigate();
-  const dispatch = useAppDispatch();
-  const { user, isAuthenticated } = useAppSelector((s) => s.auth);
-
-  const isFavorite = useMemo(() => {
-    if (!isAuthenticated || !randomMovie) return false;
-    return user?.favorites?.some((fav) => String(fav) === String(randomMovie.id)) ?? false;
-  }, [isAuthenticated, randomMovie, user?.favorites]);
+  const { isFavorite, isLoading: favoriteLoading, toggle } = useFavorite(randomMovie?.id);
 
   const runtimeText = (minutes: number) => {
     const h = Math.floor(minutes / 60);
@@ -45,14 +39,30 @@ export function HomePage() {
   };
 
   useEffect(() => {
-    loadRandom();
-  }, []);
-
-  useEffect(() => {
+    let cancelled = false;
+    fetchRandomMovie()
+      .then((movie) => {
+        if (!cancelled) setRandomMovie(movie);
+      })
+      .catch(() => {
+        if (!cancelled) setRandomMovie(null);
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingRandom(false);
+      });
     fetchTop10()
-      .then(setTopMovies)
-      .catch(() => setTopMovies([]))
-      .finally(() => setLoadingTop(false));
+      .then((movies) => {
+        if (!cancelled) setTopMovies(movies);
+      })
+      .catch(() => {
+        if (!cancelled) setTopMovies([]);
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingTop(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const handleAboutMovie = () => {
@@ -61,29 +71,12 @@ export function HomePage() {
   };
 
   const handleToggleFavorite = async () => {
-    if (!randomMovie) return;
-    if (!isAuthenticated) {
-      setAuthOpen(true);
-      return;
-    }
-
-    setFavoriteLoading(true);
-    try {
-      if (isFavorite) {
-        await removeFromFavorites(randomMovie.id);
-        const newFavorites = user!.favorites.filter(fav => fav !== String(randomMovie.id));
-        dispatch(setUser({ ...user!, favorites: newFavorites }));
-      } else {
-        await addToFavorites(randomMovie.id);
-        const newFavorites = [...user!.favorites, String(randomMovie.id)];
-        dispatch(setUser({ ...user!, favorites: newFavorites }));
-      }
-    } catch (error) {
-      console.error('Ошибка при изменении избранного:', error);
-    } finally {
-      setFavoriteLoading(false);
-    }
+    const result = await toggle();
+    if (result === 'unauthenticated') setAuthOpen(true);
   };
+
+  const backdropImage = toCssUrl(randomMovie?.backdropUrl) ?? toCssUrl(randomMovie?.posterUrl);
+  const hasTrailer = isValidYouTubeId(randomMovie?.trailerYouTubeId);
 
   return (
     <div className={styles.page}>
@@ -91,8 +84,8 @@ export function HomePage() {
         <div
           className={styles.heroBackdrop}
           style={{
-            backgroundImage: randomMovie?.backdropUrl || randomMovie?.posterUrl
-              ? `linear-gradient(to right, rgba(26, 26, 26, 0.95) 0%, rgba(26, 26, 26, 0.6) 50%, transparent 70%), url(${randomMovie?.backdropUrl || randomMovie?.posterUrl})`
+            backgroundImage: backdropImage
+              ? `linear-gradient(to right, rgba(26, 26, 26, 0.95) 0%, rgba(26, 26, 26, 0.6) 50%, transparent 70%), ${backdropImage}`
               : undefined,
           }}
         />
@@ -103,19 +96,7 @@ export function HomePage() {
             <>
               {randomMovie.tmdbRating != null && (
                 <span className={styles.heroRatingPill}>
-                  <svg
-                    className={styles.heroRatingStar}
-                    width="14"
-                    height="14"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    aria-hidden="true"
-                  >
-                    <path
-                      d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"
-                      fill="currentColor"
-                    />
-                  </svg>
+                  <StarIcon className={styles.heroRatingStar} />
                   {formatRating(randomMovie.tmdbRating)}
                 </span>
               )}
@@ -136,10 +117,12 @@ export function HomePage() {
 
               <div className={styles.heroActions}>
                 <div className={styles.heroButtons}>
-                  <button type="button" className={styles.btnPrimary} onClick={() => setTrailerOpen(true)}>
-                    <span className={styles.btnIcon}>▶</span>
-                    Трейлер
-                  </button>
+                  {hasTrailer && (
+                    <button type="button" className={styles.btnPrimary} onClick={() => setTrailerOpen(true)}>
+                      <span className={styles.btnIcon}>▶</span>
+                      Трейлер
+                    </button>
+                  )}
                   <button type="button" className={styles.btnSecondary} onClick={handleAboutMovie}>
                     О фильме
                   </button>
@@ -153,33 +136,7 @@ export function HomePage() {
                     disabled={favoriteLoading}
                     aria-label={isFavorite ? 'Удалить из избранного' : 'Добавить в избранное'}
                   >
-                    {favoriteLoading ? (
-                      '...'
-                    ) : (
-                      <svg
-                        width="68"
-                        height="56"
-                        viewBox="0 0 68 56"
-                        fill="none"
-                        xmlns="http://www.w3.org/2000/svg"
-                        aria-hidden="true"
-                      >
-                        <rect width="68" height="56" rx="28" fill="#333333" />
-                        <rect
-                          x="0.5"
-                          y="0.5"
-                          width="67"
-                          height="55"
-                          rx="27.5"
-                          stroke="black"
-                          strokeOpacity="0.4"
-                        />
-                        <path
-                          d="M38.5 19C41.5376 19 44 21.5 44 25C44 32 36.5 36 34 37.5C31.5 36 24 32 24 25C24 21.5 26.5 19 29.5 19C31.36 19 33 20 34 21C35 20 36.64 19 38.5 19ZM34.9339 34.6038C35.8155 34.0485 36.61 33.4955 37.3549 32.9029C40.3337 30.533 42 27.9435 42 25C42 22.6408 40.463 21 38.5 21C37.4241 21 36.2593 21.5691 35.4142 22.4142L34 23.8284L32.5858 22.4142C31.7407 21.5691 30.5759 21 29.5 21C27.5591 21 26 22.6565 26 25C26 27.9435 27.6663 30.533 30.6451 32.9029C31.39 33.4955 32.1845 34.0485 33.0661 34.6038C33.3646 34.7919 33.6611 34.9729 34 35.1752C34.3389 34.9729 34.6354 34.7919 34.9339 34.6038Z"
-                          fill="white"
-                        />
-                      </svg>
-                    )}
+                    {favoriteLoading ? '...' : <HeartButtonIcon />}
                   </button>
 
                   <button
@@ -188,29 +145,7 @@ export function HomePage() {
                     onClick={loadRandom}
                     aria-label="Смотреть другой фильм"
                   >
-                    <svg
-                      width="68"
-                      height="56"
-                      viewBox="0 0 68 56"
-                      fill="none"
-                      xmlns="http://www.w3.org/2000/svg"
-                      aria-hidden="true"
-                    >
-                      <rect width="68" height="56" rx="28" fill="#333333" />
-                      <rect
-                        x="0.5"
-                        y="0.5"
-                        width="67"
-                        height="55"
-                        rx="27.5"
-                        stroke="black"
-                        strokeOpacity="0.4"
-                      />
-                      <path
-                        d="M34 20C36.7486 20 39.1749 21.3863 40.6156 23.5H38V25.5H44V19.5H42V21.9994C40.1762 19.5717 37.2724 18 34 18C28.4771 18 24 22.4771 24 28H26C26 23.5817 29.5817 20 34 20ZM42 28C42 32.4183 38.4183 36 34 36C31.2514 36 28.8251 34.6137 27.3844 32.5H30V30.5H24V36.5H26V34.0006C27.8238 36.4283 30.7276 38 34 38C39.5228 38 44 33.5228 44 28H42Z"
-                        fill="white"
-                      />
-                    </svg>
+                    <RefreshButtonIcon />
                   </button>
                 </div>
               </div>
